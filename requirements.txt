@@ -1,0 +1,6 @@
+vosk
+sounddevice
+opencv-contrib-python
+numpy
+pywin32
+pyinstaller
