@@ -1,0 +1,36 @@
+name: Gerar EXE
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Descarregar modelos Vosk
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force models | Out-Null
+          $modelos = @{ pt = "vosk-model-small-pt-0.3"; en = "vosk-model-small-en-us-0.15" }
+          foreach ($m in $modelos.GetEnumerator()) {
+            Invoke-WebRequest "https://alphacephei.com/vosk/models/$($m.Value).zip" -OutFile m.zip
+            Expand-Archive m.zip -DestinationPath tmp -Force
+            Move-Item "tmp/$($m.Value)" "models/$($m.Key)"
+          }
+      - name: Compilar
+        shell: cmd
+        run: call build.bat
+      - uses: actions/upload-artifact@v6
+        with:
+          name: AESTECH-windows
+          path: dist/
+          if-no-files-found: error
